@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NTN-B vs CDI · Simulador Histórico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0c10;--surface:#111318;--border:#1e2229;--border2:#2a2f3a;
+    --text:#e8eaf0;--muted:#6b7280;--accent:#c8a96e;--accent2:#e8c98e;
+    --red-t:rgba(192,57,43,.15);--orange-t:rgba(212,98,42,.15);
+    --yellow-t:rgba(184,148,42,.15);--green-t:rgba(30,122,74,.15);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:0}
+
+  /* ── HEADER ── */
+  header{position:relative;padding:4rem 2rem 2.5rem;text-align:center;border-bottom:1px solid var(--border);overflow:hidden}
+  header::after{content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:200px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+  .eyebrow{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:1rem;opacity:0;animation:fadeUp .6s ease forwards .1s}
+  h1{font-family:'DM Serif Display',serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:400;line-height:1.1;color:var(--text);opacity:0;animation:fadeUp .7s ease forwards .2s}
+  h1 em{font-style:italic;color:var(--accent2)}
+  .subtitle{margin-top:.75rem;font-size:.875rem;color:var(--muted);font-weight:300;opacity:0;animation:fadeUp .7s ease forwards .35s}
+  .data-badge{display:inline-flex;align-items:center;gap:.4rem;margin-top:.75rem;padding:.25rem .75rem;background:rgba(200,169,110,.08);border:1px solid rgba(200,169,110,.2);border-radius:20px;font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.1em;color:var(--accent);opacity:0;animation:fadeUp .7s ease forwards .45s}
+  .data-badge .dot{width:5px;height:5px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite}
+
+  /* ── MAIN ── */
+  main{max-width:1100px;margin:0 auto;padding:3rem 1.5rem 4rem;position:relative;z-index:1}
+
+  /* ── INPUT PANEL ── */
+  .input-panel{display:flex;align-items:flex-end;gap:2rem;margin-bottom:2.5rem;padding:2rem 2.5rem;background:var(--surface);border:1px solid var(--border);border-radius:4px;position:relative;opacity:0;animation:fadeUp .7s ease forwards .5s}
+  .input-panel::before{content:'';position:absolute;top:0;left:2.5rem;right:2.5rem;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+  .input-group{display:flex;flex-direction:column;gap:.5rem;flex:1}
+  .input-group label{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+  .rate-display{font-family:'DM Serif Display',serif;font-size:3.5rem;color:var(--accent2);line-height:1;letter-spacing:-.02em}
+  .rate-display span{font-family:'Inter',sans-serif;font-size:1.2rem;font-weight:300;color:var(--muted);margin-left:.2rem}
+  input[type=range]{-webkit-appearance:none;width:100%;height:2px;background:var(--border2);outline:none;border-radius:2px;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--accent);cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);box-shadow:0 0 0 3px rgba(200,169,110,.25)}
+  .slider-ticks{display:flex;justify-content:space-between;margin-top:.4rem}
+  .slider-ticks span{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);opacity:.6}
+  .input-num-wrap{display:flex;align-items:center;gap:.5rem;margin-top:.75rem}
+  .input-num-wrap input[type=number]{width:90px;padding:.4rem .6rem;background:var(--bg);border:1px solid var(--border2);border-radius:3px;color:var(--text);font-family:'DM Mono',monospace;font-size:.85rem;outline:none;transition:border-color .2s}
+  .input-num-wrap input[type=number]:focus{border-color:var(--accent)}
+  .input-num-wrap label{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted)}
+
+  /* ── LEGEND ── */
+  .legend{display:flex;gap:1.5rem;flex-wrap:wrap;padding:0 0 1.5rem;opacity:0;animation:fadeUp .7s ease forwards .6s}
+  .legend-item{display:flex;align-items:center;gap:.45rem;font-size:.72rem;color:var(--muted)}
+  .legend-dot{width:8px;height:8px;border-radius:2px}
+
+  /* ── TABLE ── */
+  .table-wrap{opacity:0;animation:fadeUp .7s ease forwards .7s;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.875rem}
+  thead th{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:400;padding:0 1rem .75rem;text-align:center;border-bottom:1px solid var(--border)}
+  thead th:first-child{text-align:left;padding-left:0}
+  tbody tr{border-bottom:1px solid var(--border);transition:background .15s ease}
+  tbody tr:hover{background:rgba(255,255,255,.02)}
+  tbody tr:last-child{border-bottom:none}
+  tbody td{padding:.6rem .5rem;text-align:center;vertical-align:middle}
+  tbody td:first-child{text-align:left;padding-left:0;font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);white-space:nowrap}
+  .cell-inner{display:inline-flex;align-items:center;justify-content:center;width:72px;height:38px;border-radius:3px;font-family:'DM Mono',monospace;font-size:.8rem;font-weight:500;transition:all .35s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden}
+  .cell-inner::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.05) 0%,transparent 60%);pointer-events:none}
+  .c-red{background:var(--red-t);color:#e05a4a;border:1px solid rgba(192,57,43,.3)}
+  .c-orange{background:var(--orange-t);color:#e0824a;border:1px solid rgba(212,98,42,.3)}
+  .c-yellow{background:var(--yellow-t);color:#d4b04a;border:1px solid rgba(184,148,42,.3)}
+  .c-green{background:var(--green-t);color:#3eb86a;border:1px solid rgba(30,122,74,.3)}
+  .row-highlight td:first-child{color:var(--accent2)!important;font-weight:500}
+  .row-highlight .cell-inner{transform:scale(1.04);box-shadow:0 2px 12px rgba(0,0,0,.4)}
+  .row-active-indicator{display:inline-block;width:4px;height:4px;background:var(--accent);border-radius:50%;margin-right:.4rem;vertical-align:middle;animation:pulse 1.5s ease-in-out infinite}
+
+  /* ── STATS ── */
+  .stats-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin-top:2.5rem;background:var(--border);border:1px solid var(--border);border-radius:4px;overflow:hidden;opacity:0;animation:fadeUp .7s ease forwards .8s}
+  .stat-item{background:var(--surface);padding:1.25rem 1.5rem;transition:background .2s}
+  .stat-item:hover{background:#161920}
+  .stat-label{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+  .stat-value{font-family:'DM Serif Display',serif;font-size:1.6rem;color:var(--text);line-height:1}
+  .stat-value.good{color:#3eb86a}
+  .stat-value.mid{color:#d4b04a}
+  .stat-value.bad{color:#e05a4a}
+  .stat-sub{font-size:.7rem;color:var(--muted);margin-top:.25rem;font-weight:300}
+
+  /* ── METODOLOGIA ── */
+  .metodologia{margin-top:3rem;opacity:0;animation:fadeUp .7s ease forwards .85s}
+  .met-header{display:flex;align-items:center;gap:.75rem;cursor:pointer;user-select:none;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+  .met-header svg{color:var(--accent);flex-shrink:0}
+  .met-title{font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .met-toggle{margin-left:auto;font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted);transition:color .2s}
+  .met-header:hover .met-toggle{color:var(--accent)}
+  .met-body{display:none;padding-top:1.5rem}
+  .met-body.open{display:block}
+  .met-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem 3rem}
+  .met-section-title{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);margin-bottom:.75rem}
+  .met-text{font-size:.78rem;color:var(--muted);line-height:1.8}
+  .met-text strong{color:var(--text);font-weight:500}
+  .met-legend-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem}
+  .met-legend-item{display:flex;align-items:center;gap:.6rem;font-size:.75rem;color:var(--muted)}
+  .met-legend-swatch{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+  .met-formula{font-family:'DM Mono',monospace;font-size:.72rem;background:rgba(200,169,110,.06);border:1px solid rgba(200,169,110,.12);border-radius:4px;padding:.75rem 1rem;margin-top:.75rem;color:var(--accent2);line-height:1.7}
+  .met-divider{height:1px;background:var(--border);margin:1.25rem 0}
+
+  /* ── FOOTNOTE ── */
+  .footnote{margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border);font-size:.7rem;color:var(--muted);line-height:1.6;opacity:0;animation:fadeUp .7s ease forwards .9s}
+  .footnote strong{color:var(--text);font-weight:500}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+  @media(max-width:680px){
+    .input-panel{flex-direction:column;align-items:stretch;gap:1.5rem}
+    .rate-display{font-size:2.5rem}
+    .cell-inner{width:58px;height:34px;font-size:.72rem}
+    .met-grid{grid-template-columns:1fr}
+    .met-legend-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Análise Histórica · BCB / IBGE</p>
+  <h1>NTN-B <em>vs</em> CDI</h1>
+  <p class="subtitle">% das janelas rolantes mensais em que o título superou o CDI acumulado</p>
+  <div class="data-badge">
+    <span class="dot"></span>
+    <span>Jan/2004 — Dez/2025 · 264 meses</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- INPUT -->
+  <div class="input-panel">
+    <div class="input-group">
+      <label>Taxa IPCA+ selecionada</label>
+      <div class="rate-display" id="rateDisplay">6,00<span>% a.a.</span></div>
+    </div>
+    <div class="input-group" style="flex:3">
+      <label>Ajuste a taxa</label>
+      <div>
+        <input type="range" id="rateSlider" min="400" max="1200" step="25" value="600">
+        <div class="slider-ticks">
+          <span>4%</span><span>5%</span><span>6%</span><span>7%</span><span>8%</span>
+          <span>9%</span><span>10%</span><span>11%</span><span>12%</span>
+        </div>
+      </div>
+      <div class="input-num-wrap">
+        <label>Ou digite:</label>
+        <input type="number" id="rateInput" value="6.00" min="4" max="12" step="0.25">
+        <label>% a.a.</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#c0392b"></div>Abaixo de 50%</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#d4622a"></div>50% – 75%</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#b8942a"></div>75% – 90%</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1e7a4a"></div>Acima de 90%</div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Janela</th>
+          <th>1 ano</th><th>2 anos</th><th>3 anos</th><th>4 anos</th>
+          <th>5 anos</th><th>6 anos</th><th>7 anos</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-label">Taxa selecionada</div>
+      <div class="stat-value" id="statTaxa">—</div>
+      <div class="stat-sub">IPCA+ ao ano</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Melhor janela</div>
+      <div class="stat-value good" id="statBest">—</div>
+      <div class="stat-sub" id="statBestSub">—</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Pior janela</div>
+      <div class="stat-value bad" id="statWorst">—</div>
+      <div class="stat-sub" id="statWorstSub">—</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Média (1–7 anos)</div>
+      <div class="stat-value mid" id="statAvg">—</div>
+      <div class="stat-sub">Todas as janelas</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Período da base</div>
+      <div class="stat-value" style="font-size:1rem;margin-top:.2rem">2004–2025</div>
+      <div class="stat-sub">264 meses</div>
+    </div>
+  </div>
+
+  <!-- METODOLOGIA -->
+  <div class="metodologia">
+    <div class="met-header" onclick="toggleMet()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+      </svg>
+      <div class="met-title">Metodologia</div>
+      <div class="met-toggle" id="metToggle">▼ expandir</div>
+    </div>
+
+    <div class="met-body" id="metBody">
+      <div class="met-grid">
+
+        <div>
+          <div class="met-section-title">Como funciona</div>
+          <div class="met-text">
+            Para cada taxa IPCA+ e janela de tempo, simulamos uma <strong>NTN-B hipotética</strong>
+            comprada com aquela taxa e calculamos seu retorno acumulado contra o <strong>CDI acumulado</strong>
+            no mesmo período — em todas as janelas rolantes mensais disponíveis na base.<br><br>
+            O percentual exibido responde à pergunta: <strong>"Historicamente, em quantas dessas janelas
+            o investidor teria ganho do CDI?"</strong>
+          </div>
+
+          <div class="met-divider"></div>
+
+          <div class="met-section-title">Fórmula aplicada</div>
+          <div class="met-formula">
+            Retorno NTN-B =<br>
+            &nbsp;&nbsp;(1 + taxa_mensal)ⁿ × IPCA_acumulado − 1<br><br>
+            taxa_mensal = (1 + taxa_aa / 100)^(1/12) − 1<br>
+            n = janela em meses (12, 24, ... 84)
+          </div>
+        </div>
+
+        <div>
+          <div class="met-section-title">Base de dados</div>
+          <div class="met-text">
+            <strong>CDI:</strong> Série 4391 do Banco Central do Brasil (BCB), taxa efetiva mensal.<br><br>
+            <strong>IPCA:</strong> Séries históricas do IBGE — Índice Nacional de Preços ao Consumidor Amplo, variação mensal.<br><br>
+            <strong>Período:</strong> Janeiro/2004 a Dezembro/2025 (264 meses).<br><br>
+            A janela máxima analisada é de <strong>7 anos (84 meses)</strong>. Para garantir
+            comparabilidade, todas as janelas usam o mesmo universo de <strong>180 janelas rolantes</strong>
+            (264 − 84 = 180 pontos de início disponíveis).
+          </div>
+
+          <div class="met-divider"></div>
+
+          <div class="met-section-title">Legenda de cores</div>
+          <div class="met-legend-grid">
+            <div class="met-legend-item">
+              <div class="met-legend-swatch" style="background:#c0392b"></div>
+              <span>Vermelho — abaixo de 50%</span>
+            </div>
+            <div class="met-legend-item">
+              <div class="met-legend-swatch" style="background:#d4622a"></div>
+              <span>Laranja — 50% a 75%</span>
+            </div>
+            <div class="met-legend-item">
+              <div class="met-legend-swatch" style="background:#b8942a"></div>
+              <span>Amarelo — 75% a 90%</span>
+            </div>
+            <div class="met-legend-item">
+              <div class="met-legend-swatch" style="background:#1e7a4a"></div>
+              <span>Verde — acima de 90%</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTNOTE -->
+  <p class="footnote">
+    <strong>Fontes:</strong> BCB — Série 4391 (CDI/SELIC efetiva mensal) · IBGE — IPCA variação mensal.
+    <strong>Aviso:</strong> Este simulador tem finalidade exclusivamente educacional e não constitui recomendação de investimento. Rentabilidade passada não garante rentabilidade futura.
+  </p>
+
+</main>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// BASE DE DADOS: Jan/2004 – Dez/2025 (264 meses)
+// CDI: BCB Série 4391 | IPCA: IBGE
+// ═══════════════════════════════════════════════════════════════════
+const CDI=[
+  // 2004
+  0.012700,0.010800,0.013800,0.011800,0.012300,0.012300,0.012900,0.012900,0.012500,0.012100,0.012500,0.014800,
+  // 2005
+  0.013800,0.012200,0.015300,0.014100,0.015000,0.015900,0.015100,0.016600,0.015000,0.014100,0.013800,0.014700,
+  // 2006
+  0.014300,0.011500,0.014200,0.010800,0.012800,0.011800,0.011700,0.012600,0.010600,0.010900,0.010200,0.009900,
+  // 2007
+  0.010800,0.008700,0.010500,0.009400,0.010300,0.009100,0.009700,0.009900,0.008000,0.009300,0.008400,0.008400,
+  // 2008
+  0.009300,0.008000,0.008400,0.009000,0.008800,0.009600,0.010700,0.010200,0.011000,0.011800,0.010200,0.011200,
+  // 2009
+  0.010500,0.008600,0.009700,0.008400,0.007700,0.007600,0.007900,0.006900,0.006900,0.006900,0.006600,0.007300,
+  // 2010
+  0.006600,0.005900,0.007600,0.006700,0.007500,0.007900,0.008600,0.008900,0.008500,0.008100,0.008100,0.009300,
+  // 2011
+  0.008600,0.008400,0.009200,0.008400,0.009900,0.009600,0.009700,0.010700,0.009400,0.008800,0.008600,0.009100,
+  // 2012
+  0.008900,0.007500,0.008200,0.007100,0.007400,0.006400,0.006800,0.006900,0.005400,0.006100,0.005500,0.005500,
+  // 2013
+  0.006000,0.004900,0.005500,0.006100,0.006000,0.006100,0.007200,0.007100,0.007100,0.008100,0.007200,0.007900,
+  // 2014
+  0.008500,0.007900,0.007700,0.008200,0.008700,0.008200,0.009500,0.008700,0.009100,0.009500,0.008400,0.009600,
+  // 2015
+  0.009400,0.008200,0.010400,0.009500,0.009900,0.010700,0.011800,0.011100,0.011100,0.011100,0.010600,0.011600,
+  // 2016
+  0.010600,0.010000,0.011600,0.010600,0.011100,0.011600,0.011100,0.012200,0.011100,0.010500,0.010400,0.011200,
+  // 2017
+  0.010900,0.008700,0.010500,0.007900,0.009300,0.008100,0.008000,0.008000,0.006400,0.006400,0.005700,0.005400,
+  // 2018
+  0.005800,0.004700,0.005300,0.005200,0.005200,0.005200,0.005400,0.005700,0.004700,0.005400,0.004900,0.004900,
+  // 2019
+  0.005400,0.004900,0.004700,0.005200,0.005400,0.004700,0.005700,0.005000,0.004600,0.004800,0.003800,0.003700,
+  // 2020
+  0.003800,0.002900,0.003400,0.002800,0.002400,0.002100,0.001900,0.001600,0.001600,0.001600,0.001500,0.001600,
+  // 2021
+  0.001500,0.001300,0.002000,0.002100,0.002700,0.003100,0.003600,0.004300,0.004400,0.004900,0.005900,0.007700,
+  // 2022
+  0.007300,0.007600,0.009300,0.008300,0.010300,0.010200,0.010300,0.011700,0.010700,0.010200,0.010200,0.011200,
+  // 2023
+  0.011200,0.009200,0.011700,0.009200,0.011200,0.010700,0.010700,0.011400,0.009700,0.010000,0.009200,0.008900,
+  // 2024
+  0.009700,0.008000,0.008300,0.008900,0.008300,0.007900,0.009100,0.008700,0.008400,0.009300,0.007900,0.009300,
+  // 2025
+  0.010100,0.009900,0.009600,0.010600,0.011400,0.011000,0.012800,0.011600,0.012200,0.012800,0.010500,0.012200
+];
+
+const IPCA=[
+  // 2004
+  0.007600,0.006100,0.004700,0.003700,0.005100,0.007100,0.009100,0.006900,0.003300,0.004400,0.006900,0.008600,
+  // 2005
+  0.005800,0.005900,0.006100,0.008700,0.004900,-0.000200,0.002500,0.001700,0.003500,0.007500,0.005500,0.003600,
+  // 2006
+  0.005900,0.004100,0.004300,0.002100,0.001000,-0.002100,0.001900,0.000500,0.002100,0.003300,0.003100,0.004800,
+  // 2007
+  0.004400,0.004400,0.003700,0.002500,0.002800,0.002800,0.002400,0.004700,0.001800,0.003000,0.003800,0.007400,
+  // 2008
+  0.005400,0.004900,0.004800,0.005500,0.007900,0.007400,0.005300,0.002800,0.002600,0.004500,0.003600,0.002800,
+  // 2009
+  0.004800,0.005500,0.002000,0.004800,0.004700,0.003600,0.002400,0.001500,0.002400,0.002800,0.004100,0.003700,
+  // 2010
+  0.007500,0.007800,0.005200,0.005700,0.004300,0.000000,0.000100,0.000400,0.004500,0.007500,0.008300,0.006300,
+  // 2011
+  0.008300,0.008000,0.007900,0.007700,0.004700,0.001500,0.001600,0.003700,0.005300,0.004300,0.005200,0.005000,
+  // 2012
+  0.005600,0.004500,0.002100,0.006400,0.003600,0.000800,0.004300,0.004100,0.005700,0.005900,0.006000,0.007900,
+  // 2013
+  0.008600,0.006000,0.004700,0.005500,0.003700,0.002600,0.000300,0.002400,0.003500,0.005700,0.005400,0.009200,
+  // 2014
+  0.005500,0.006900,0.009200,0.006700,0.004600,0.004000,0.000100,0.002500,0.005700,0.004200,0.005100,0.007800,
+  // 2015
+  0.012400,0.012200,0.013200,0.007100,0.007400,0.007900,0.006200,0.002200,0.005400,0.008200,0.010100,0.009600,
+  // 2016
+  0.012700,0.009000,0.004300,0.006100,0.007800,0.003500,0.005200,0.004400,0.000800,0.002600,0.001800,0.003000,
+  // 2017
+  0.003800,0.003300,0.002500,0.001400,0.003100,-0.002300,0.002400,0.001900,0.001600,0.004200,0.002800,0.004400,
+  // 2018
+  0.002900,0.003200,0.000900,0.002200,0.004000,0.012600,0.003300,-0.000900,0.004800,0.004500,-0.002100,0.001500,
+  // 2019
+  0.003200,0.004300,0.007500,0.005700,0.001300,0.000100,0.001900,0.001100,-0.000400,0.001000,0.005100,0.011500,
+  // 2020
+  0.002100,0.002500,0.000700,-0.003100,-0.003800,0.002600,0.003600,0.002400,0.006400,0.008600,0.008900,0.013500,
+  // 2021
+  0.002500,0.008600,0.009300,0.003100,0.008300,0.005300,0.009600,0.008700,0.011600,0.012500,0.009500,0.007300,
+  // 2022
+  0.005400,0.010100,0.016200,0.010600,0.004700,0.006700,-0.006800,-0.003600,-0.002900,0.005900,0.004100,0.006200,
+  // 2023
+  0.005300,0.008400,0.007100,0.006100,0.002300,-0.000800,0.001200,0.002300,0.002600,0.002400,0.002800,0.005600,
+  // 2024
+  0.004200,0.008300,0.001600,0.003800,0.004600,0.002100,0.003800,-0.000200,0.004400,0.005600,0.003900,0.005200,
+  // 2025
+  0.001600,0.013100,0.005600,0.004300,0.002600,0.002400,0.002600,-0.001100,0.004800,0.000900,0.001800,0.003300
+];
+
+// ═══════════════════════════════════════════════════════════════════
+// ÍNDICES ACUMULADOS (pré-computados para performance)
+// ═══════════════════════════════════════════════════════════════════
+const N=264;
+const MAX_MESES=84; // 7 anos — janela máxima
+const N_LIN=N-MAX_MESES; // 180 janelas disponíveis
+
+const CDI_IDX=new Float64Array(N+1);
+const IPC_IDX=new Float64Array(N+1);
+CDI_IDX[0]=1; IPC_IDX[0]=1;
+for(let i=0;i<N;i++){
+  CDI_IDX[i+1]=CDI_IDX[i]*(1+CDI[i]);
+  IPC_IDX[i+1]=IPC_IDX[i]*(1+IPCA[i]);
+}
+
+const JANELAS=[1,2,3,4,5,6,7];
+
+// ═══════════════════════════════════════════════════════════════════
+// CÁLCULO
+// ═══════════════════════════════════════════════════════════════════
+function calcVitorias(taxaAA,anos){
+  const meses=anos*12;
+  const tm=Math.pow(1+taxaAA/100,1/12)-1;
+  let wins=0;
+  for(let i=0;i<N_LIN;i++){
+    const ia=IPC_IDX[i+meses]/IPC_IDX[i];
+    const rn=Math.pow(1+tm,meses)*ia-1;
+    const rc=CDI_IDX[i+meses]/CDI_IDX[i]-1;
+    if(rn>rc) wins++;
+  }
+  return wins/N_LIN;
+}
+
+function getFaixas(t){
+  const tr=Math.round(t*4)/4, out=[];
+  for(let d=-1.5;d<=1.51;d+=0.5){
+    const v=Math.round((tr+d)*100)/100;
+    if(v>=4&&v<=12) out.push(v);
+  }
+  return out;
+}
+
+function cc(v){return v<.5?'c-red':v<.75?'c-orange':v<.9?'c-yellow':'c-green';}
+function fmt(v){return(v*100).toFixed(1)+'%';}
+function fmtT(t){return t.toFixed(2).replace('.',',')+'%';}
+
+// ═══════════════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════════════
+let lastTaxa=null;
+function render(taxa,force){
+  if(taxa===lastTaxa&&!force) return;
+  lastTaxa=taxa;
+  const faixas=getFaixas(taxa);
+  const tbody=document.getElementById('tableBody');
+  tbody.innerHTML='';
+  faixas.forEach(faixa=>{
+    const active=Math.abs(faixa-taxa)<.26;
+    const tr=document.createElement('tr');
+    if(active) tr.classList.add('row-highlight');
+    const td0=document.createElement('td');
+    td0.innerHTML=active?`<span class="row-active-indicator"></span>IPCA + ${fmtT(faixa)}`:`IPCA + ${fmtT(faixa)}`;
+    tr.appendChild(td0);
+    JANELAS.forEach(anos=>{
+      const v=calcVitorias(faixa,anos);
+      const td=document.createElement('td');
+      const d=document.createElement('div');
+      d.className=`cell-inner ${cc(v)}`; d.textContent=fmt(v);
+      td.appendChild(d); tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  const vals=JANELAS.map(a=>calcVitorias(taxa,a));
+  const best=Math.max(...vals),worst=Math.min(...vals);
+  const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+  const bJ=JANELAS[vals.indexOf(best)],wJ=JANELAS[vals.indexOf(worst)];
+  document.getElementById('statTaxa').textContent=fmtT(taxa);
+  document.getElementById('statBest').textContent=fmt(best);
+  document.getElementById('statWorst').textContent=fmt(worst);
+  document.getElementById('statAvg').textContent=fmt(avg);
+  document.getElementById('statBestSub').textContent=`Janela de ${bJ} ano${bJ>1?'s':''}`;
+  document.getElementById('statWorstSub').textContent=`Janela de ${wJ} ano${wJ>1?'s':''}`;
+  document.getElementById('statBest').className='stat-value '+(best>=.9?'good':best>=.75?'mid':'bad');
+  document.getElementById('statWorst').className='stat-value '+(worst>=.75?'good':worst>=.5?'mid':'bad');
+  document.getElementById('statAvg').className='stat-value '+(avg>=.9?'good':avg>=.6?'mid':'bad');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CONTROLES
+// ═══════════════════════════════════════════════════════════════════
+const slider=document.getElementById('rateSlider');
+const rateInput=document.getElementById('rateInput');
+const rateDisp=document.getElementById('rateDisplay');
+
+function fromSlider(v){
+  const t=v/100;
+  rateDisp.innerHTML=`${t.toFixed(2).replace('.',',')} <span>% a.a.</span>`;
+  rateInput.value=t.toFixed(2);
+  render(t);
+}
+function fromInput(v){
+  const t=Math.min(12,Math.max(4,parseFloat(v)||6));
+  slider.value=Math.round(t*100);
+  rateDisp.innerHTML=`${t.toFixed(2).replace('.',',')} <span>% a.a.</span>`;
+  fillSlider(); render(t);
+}
+function fillSlider(){
+  const mn=+slider.min,mx=+slider.max,v=+slider.value;
+  const p=((v-mn)/(mx-mn))*100;
+  slider.style.background=`linear-gradient(to right,#c8a96e ${p}%,#2a2f3a ${p}%)`;
+}
+
+slider.addEventListener('input',e=>{fillSlider();fromSlider(+e.target.value);});
+rateInput.addEventListener('input',e=>fromInput(e.target.value));
+rateInput.addEventListener('change',e=>fromInput(e.target.value));
+
+// ═══════════════════════════════════════════════════════════════════
+// METODOLOGIA TOGGLE
+// ═══════════════════════════════════════════════════════════════════
+function toggleMet(){
+  const b=document.getElementById('metBody');
+  const l=document.getElementById('metToggle');
+  const o=b.classList.toggle('open');
+  l.textContent=o?'▲ recolher':'▼ expandir';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+fillSlider(); fromSlider(600);
+</script>
+</body>
+</html>
